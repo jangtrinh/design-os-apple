@@ -27,11 +27,11 @@ case "$mode" in
     "$project_root/scripts/list-public-release-files.sh" > "$temporary_list"
     ;;
   --tracked)
-    git -C "$project_root" ls-files | LC_ALL=C sort > "$temporary_list"
+    git -C "$project_root" -c core.quotepath=false ls-files | LC_ALL=C sort > "$temporary_list"
     require_exact_candidate=1
     ;;
   --staged)
-    git -C "$project_root" diff --cached --name-only --diff-filter=ACMR \
+    git -C "$project_root" -c core.quotepath=false diff --cached --name-only --diff-filter=ACMR \
       | LC_ALL=C sort > "$temporary_list"
     staged_root=$(mktemp -d "$temporary_directory/design-os-apple-staged.XXXXXX")
     git -C "$project_root" checkout-index --all --prefix="$staged_root/"
