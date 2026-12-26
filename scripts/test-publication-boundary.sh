@@ -30,11 +30,12 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Runs before the fixtures below exist, because they are part of the candidate set.
-if [[ -e "$project_root/.git" ]] && ! output=$("$verifier" --tracked 2>&1); then
-  print -u2 -- "E_BOUNDARY_TEST: files tracked by git do not match the reviewed public set"
-  print -u2 -- "$output"
-  exit 1
+if [[ -e "$project_root/.git" ]]; then
+  git -C "$project_root" ls-files > "$file_list"
+  "$verifier" --file-list "$file_list" >/dev/null || {
+    print -u2 -- "E_BOUNDARY_TEST: the public allowlist does not cover every file tracked by git"
+    exit 1
+  }
 fi
 
 node "$project_root/scripts/test-caloriecam-sample-provenance.mjs" --with-package-tests
@@ -201,6 +202,8 @@ print -r -- "$approved_thumbnail" > "$file_list"
 cp "$project_root/$approved_thumbnail" "$asset_fixture_dir/wrong-name.png"
 expect_rejected "mismatched generated catalog thumbnail name" "${asset_fixture_dir#$project_root/}/wrong-name.png" "unapproved binary or design asset"
 expect_rejected "maintainer configuration" "AGENTS.md" "forbidden local evidence"
+expect_rejected "local settings beside a plugin manifest" ".claude-plugin/settings.local.json" "unclassified path"
+expect_rejected "agent notes beside the skill" "skills/design-os-apple/AGENTS.md" "unclassified path"
 expect_rejected "private evidence validator" "Sources/DesignOSDogfoodEvidenceValidator/main.swift" "unclassified path"
 expect_rejected "parent traversal" "../README.md" "unsafe path"
 personal_fixture=${fixture_dir#$project_root/}/personal-path.txt
