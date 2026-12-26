@@ -33,17 +33,11 @@ for command in xcodegen xcodebuild xcrun python3 ditto; do
 done
 
 simulator_id_for() {
-  local family=$1 line
-  line=$(xcrun simctl list devices available | grep -m1 -E "^[[:space:]]+$family ") || {
+  local family=$1
+  "$project_root/scripts/select-simulator.py" "$family" --runtime oldest || {
     print -u2 -- "E_GALLERY_SIMULATOR: no available $family simulator"
     exit 1
   }
-  if [[ "$line" =~ '\(([0-9A-F-]{36})\)' ]]; then
-    print -r -- "$match[1]"
-  else
-    print -u2 -- "E_GALLERY_SIMULATOR: could not resolve $family simulator ID"
-    exit 1
-  fi
 }
 
 mkdir -p "${temporary_project_root:h}"

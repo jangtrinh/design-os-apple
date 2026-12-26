@@ -54,15 +54,17 @@ xcodebuild -version | tee "$results/toolchain.txt"
 swift --version | tee -a "$results/toolchain.txt"
 xcodegen generate --spec "$app/project.yml" --project "$app"
 xcrun simctl list devices available --json > "$results/simulators.json"
-python3 - "$results/simulators.json" "$destination" > "$results/selected-simulators.txt" <<'PY'
-import json,re,sys
-data=json.load(open(sys.argv[1]))['devices']
-runtimes=sorted(data,key=lambda v:tuple(map(int,re.findall(r'\d+',v))),reverse=True)
-for family in {'all':('iPhone','iPad'),'iphone':('iPhone',),'ipad':('iPad',),'macos':()}[sys.argv[2]]:
-    device=next((d for r in runtimes if 'iOS' in r for d in data[r] if d.get('isAvailable') and d['name'].startswith(family)),None)
-    if device is None: raise SystemExit('Missing installed '+family+' simulator')
-    print(family,device['udid'])
-PY
+case "$destination" in
+  all) families=(iPhone iPad) ;;
+  iphone) families=(iPhone) ;;
+  ipad) families=(iPad) ;;
+  macos) families=() ;;
+esac
+: > "$results/selected-simulators.txt"
+for family in ${families[@]+"${families[@]}"}; do
+  identifier=$("$root/scripts/select-simulator.py" "$family" --devices "$results/simulators.json")
+  echo "$family $identifier" >> "$results/selected-simulators.txt"
+done
 status=0
 while read -r family identifier; do
   # One selected simulator per job. Complete boot before Xcode starts launch/AX work,
