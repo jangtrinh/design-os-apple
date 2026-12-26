@@ -50,6 +50,9 @@ status=0
 # Keep Xcode's signing/entitlement step enabled so the real iOS Keychain can identify
 # the app. Do not synthesize a Team ID, access group, profile or entitlements file.
 while read -r family identifier; do
+  # Complete the boot first: otherwise the first test launches the app on a machine that is
+  # still loading the simulator, and its five-second waits run out.
+  "$root/scripts/boot-simulator.py" "$identifier" 2>&1 | tee "$results/simulator-readiness-$family.txt"
   if xcodebuild test \
     -project "$app/CalorieCam.xcodeproj" \
     -scheme CalorieCam-iOS \

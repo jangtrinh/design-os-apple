@@ -78,6 +78,7 @@ jobs:
           path: |
             ${{ runner.temp }}/caloriecam-results/*.xcresult
             ${{ runner.temp }}/caloriecam-results/selected-simulators.txt
+            ${{ runner.temp }}/caloriecam-results/simulator-readiness-*.txt
             ${{ runner.temp }}/caloriecam-results/toolchain.txt
             ${{ runner.temp }}/caloriecam-results/screenshots-*/
           if-no-files-found: ignore
@@ -86,7 +87,8 @@ jobs:
     # Validate priority field behavior before expanding native runner work.
     needs: layered-kit-fields
     runs-on: macos-26
-    timeout-minutes: 45
+    # A passing run took 42 minutes, two simulator boots included.
+    timeout-minutes: 60
     steps:
       - name: Check out source
         uses: actions/checkout@v6
