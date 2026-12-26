@@ -1,6 +1,6 @@
 # DESIGN:OS Apple (`design-os-apple`)
 
-**Native Swift 6.2 & SwiftUI component system, adaptive color engine, and multi-platform specimen verifier for iOS 26, iPadOS 26, and macOS 26.**
+**Native Swift 6.2 & SwiftUI component system, adaptive color engine, and multi-platform specimen verifier for iOS 17, iPadOS 17, macOS 14 and later.**
 
 Ship HIG-compliant SwiftUI interfaces with semantic tokens (`DesignOSAdaptiveColor`), Liquid Glass & tactile depth, Dynamic Type safety, and automated simulator specimen verification.
 
@@ -91,6 +91,25 @@ Every deliverable produced by `design-os-apple` is backed by a deterministic ver
 ---
 
 ## Installation
+
+### Swift package, for your app
+
+The library needs Swift 6.2 and iOS 17, iPadOS 17 or macOS 14 or later. It has no external dependencies. No version is tagged yet, so depend on `main`:
+
+```swift
+dependencies: [
+  .package(url: "https://github.com/jangtrinh/design-os-apple.git", branch: "main")
+],
+targets: [
+  .target(name: "MyApp", dependencies: [
+    .product(name: "DesignOSApple", package: "design-os-apple")
+  ])
+]
+```
+
+In Xcode, choose **File > Add Package Dependencies**, paste the repository URL and link `DesignOSApple`. [Getting Started](docs/getting-started.md) has a first view that compiles.
+
+### Agent skill, for your coding agent
 
 Choose the setup that matches your AI coding agent. Every option installs the same canonical skill (`skills/design-os-apple/SKILL.md`) and `/doctor` diagnostic suite.
 
@@ -285,6 +304,28 @@ design-os-apple/
 - Low-level Metal game engines with no standard HIG control surfaces.
 
 ---
+
+## Frequently asked questions
+
+### What is Apple Design OS?
+
+Apple Design OS is a zero-dependency SwiftUI design system for iOS, iPadOS, and macOS. Its layered kit adds reusable semantic components, composites, shells, and screen types while keeping native controls and application state in the consuming app.
+
+### Which platforms and toolchain does it require?
+
+The package requires Swift 6.2, iOS 17 or later, iPadOS 17 or later, and macOS 14 or later. It uses Swift Package Manager and has no external package dependencies.
+
+### Is the layered kit available on main?
+
+Yes. The layered kit was merged into main in PR 3. The component catalog is pinned to tested revision 1898ce28861d642f57dccd88fd57afcbe3be5bb9; merged main has the same source tree. Use main or pin that revision. No version tag is claimed.
+
+### Does the catalog show every component and state?
+
+The catalog lists 99 source entries and 160 token values. It displays 142 native iPhone images across 71 visual entries, with light and dark previews. The remaining source helpers have explicit coverage notes. Selected previews do not establish complete behavior or every state on every platform.
+
+### What has been verified, and what is still open?
+
+Native CI run 38157622095 passed all 23 workflow jobs at revision 1898ce2. The reviewed capture set contains 360 isolated components, 108 screen-family fixtures and 42 dedicated text-field states across iPhone, iPad and Mac. The overview images retain their historical adcf88a provenance. Live services, physical-device behavior, complete accessibility acceptance and performance remain outside these claims.
 
 ## DESIGN:OS Ecosystem
 

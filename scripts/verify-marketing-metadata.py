@@ -54,7 +54,9 @@ def validate():
  for details in home.select('details'):
   summaries=[n for n in details['children'] if n['tag']=='summary'];paragraphs=[n for n in details['children'] if n['tag']=='p']
   if summaries and paragraphs:visible[norm(summaries[0]['text'])]=norm(' '.join(n['text'] for n in paragraphs))
- readme=(R/'README.md').read_text();faqmd=readme.split('## Frequently asked questions',1)[1].split('\n## ',1)[0]
+ readme=(R/'README.md').read_text();heading='## Frequently asked questions'
+ assert '\n'+heading+'\n' in readme,f'README.md has no "{heading}" section; copy the five answers from docs/index.html'
+ faqmd=readme.split('\n'+heading+'\n',1)[1].split('\n## ',1)[0]
  md={norm(q):norm(a) for q,a in re.findall(r'### ([^\n]+)\n\n(.*?)(?=\n### |\Z)',faqmd,re.S)}
  for q in faq:
   name=norm(q['name']);answer=norm(q['acceptedAnswer']['text']);assert visible.get(name)==answer,('visible/schema FAQ mismatch',name);assert md.get(name)==answer,('README/Pages FAQ mismatch',name)

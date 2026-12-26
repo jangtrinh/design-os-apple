@@ -22,6 +22,10 @@ class MetadataControls(unittest.TestCase):
  def test_raw_brand_url(self):self.reject('docs/llms.txt','# Apple Design OS','# Apple Design OS\nhttps://example.com/luma-reference')
  def test_false_source_version(self):self.reject('docs/index.html','"version": "1898ce28861d642f57dccd88fd57afcbe3be5bb9"','"version": "1.0.0"')
  def test_readme_faq_drift(self):self.reject('README.md','Yes. The layered kit was merged','No. The layered kit was merged')
+ def test_readme_without_faq_section(self):
+  p=self.root/'README.md';head,_,tail=p.read_text().partition('## Frequently asked questions');self.assertTrue(tail,'README.md has no FAQ section to remove')
+  p.write_text(head)
+  with self.assertRaisesRegex(AssertionError,'README.md.*Frequently asked questions'):guard.validate()
  def test_sitemap_image_omission(self):
   p=self.root/'docs/sitemap.xml';s=p.read_text();import re;p.write_text(re.sub(r'<image:image>.*?</image:image>','',s,count=1))
   with self.assertRaises(AssertionError):guard.validate()
