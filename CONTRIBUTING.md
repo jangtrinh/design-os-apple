@@ -16,7 +16,9 @@ sanctioned `ui ds` command. Contributors consuming the package do not need DESIG
 ## Verify
 
 Run the narrowest affected test first. The release gate needs Xcode, [XcodeGen](https://github.com/yonaskolb/XcodeGen),
-and [ripgrep](https://github.com/BurntSushi/ripgrep) (`brew install xcodegen ripgrep`). Before a pull request, run:
+and [ripgrep](https://github.com/BurntSushi/ripgrep) (`brew install ripgrep`). Use
+[XcodeGen 2.46.0](https://github.com/yonaskolb/XcodeGen/releases/tag/2.46.0): it wrote the checked-in Gallery
+project, and other versions write a different file. Before a pull request, run:
 
 ```bash
 scripts/verify-release-candidate.sh

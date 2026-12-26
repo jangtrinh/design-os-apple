@@ -61,6 +61,7 @@ for relative_file in \
     "$gallery_root/DesignOSAppleGallery.xcodeproj/$relative_file" \
     "$generated_project/$relative_file"; then
     print -u2 -- "E_GALLERY_PROJECT_DRIFT: $relative_file"
+    print -u2 -- "XcodeGen $(xcodegen --version | sed 's/^Version: //') wrote a different file. CONTRIBUTING.md names the version this project uses."
     exit 1
   fi
 done
