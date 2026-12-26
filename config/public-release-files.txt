@@ -13,6 +13,17 @@ SECURITY.md
 SUPPORT.md
 config/public-release-files.txt
 
+# Agent plugin manifests, skill and diagnostics
+.agents/plugins/marketplace.json
+.claude-plugin/
+.codex-plugin/
+.factory-plugin/
+PRIVACY.md
+commands/
+llms.txt
+prompts/
+skills/
+
 # Public package, Gallery, tests, and executable verification
 Examples/
 Extensions/
