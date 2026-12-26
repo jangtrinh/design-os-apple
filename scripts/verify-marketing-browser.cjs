@@ -64,7 +64,7 @@ async function main() {
   marked.use({ renderer: {
     heading({ tokens, depth }) {
       const content = this.parser.parseInline(tokens);
-      const slug = content.replace(/<[^>]*>/g, '').toLowerCase().replace(/[^\p{L}\p{N}_ -]/gu, '').replace(/ /g, '-');
+      const slug = content.replace(/<[^>]*>/g, '').replace(/&(?:amp|lt|gt|quot|#39);/g, '').toLowerCase().replace(/[^\p{L}\p{N}_ -]/gu, '').replace(/ /g, '-');
       const count = headingIds.get(slug) || 0;
       headingIds.set(slug, count + 1);
       return `<h${depth} id="${slug}${count ? '-' + count : ''}">${content}</h${depth}>\n`;
@@ -73,7 +73,7 @@ async function main() {
   assert.equal(require('playwright/package.json').version, report.tooling.playwright);
   assert.equal(require('marked/package.json').version, report.tooling.marked);
   const readme = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="/"><title>README local rendering</title><style>
-    *{box-sizing:border-box}body{margin:0;color:#1f2328;background:white;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:1012px;margin:auto;padding:32px}img{max-width:100%;height:auto}pre{overflow:auto;padding:16px;background:#f6f8fa;border-radius:6px}code{font-family:monospace}table{display:block;overflow:auto;border-collapse:collapse}td,th{border:1px solid #d1d9e0;padding:6px 13px}a{color:#0969da}h1,h2{border-bottom:1px solid #d1d9e0}blockquote{margin-left:0;padding-left:16px;border-left:4px solid #d1d9e0;color:#59636e}:focus-visible{outline:3px solid #0969da;outline-offset:3px}@media(max-width:600px){main{padding:16px}}
+    *{box-sizing:border-box}body{margin:0;color:#1f2328;background:white;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-wrap:break-word}main{max-width:1012px;margin:auto;padding:32px}img{max-width:100%;height:auto}pre{overflow:auto;padding:16px;background:#f6f8fa;border-radius:6px}code{font-family:monospace}table{display:block;overflow:auto;border-collapse:collapse}td,th{border:1px solid #d1d9e0;padding:6px 13px}a{color:#0969da}h1,h2{border-bottom:1px solid #d1d9e0}blockquote{margin-left:0;padding-left:16px;border-left:4px solid #d1d9e0;color:#59636e}:focus-visible{outline:3px solid #0969da;outline-offset:3px}@media(max-width:600px){main{padding:16px}}
   </style></head><body><main>${marked.parse(fs.readFileSync(path.join(root, 'README.md'), 'utf8')).replace(/href="#/g, 'href="/__readme-preview.html#')}</main></body></html>`;
   fs.writeFileSync(path.join(output, 'readme-preview.html'), readme);
   server = http.createServer((req, res) => {
