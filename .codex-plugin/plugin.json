@@ -1,6 +1,6 @@
 {
   "name": "design-os-apple",
-  "description": "Native Swift 6.2 & SwiftUI component system, adaptive color engine, and multi-platform specimen verifier for iOS 26, iPadOS 26, and macOS 26.",
+  "description": "Native Swift 6.2 & SwiftUI component system, adaptive color engine, and multi-platform specimen verifier for iOS 17, iPadOS 17, and macOS 14 or later.",
   "version": "1.0.0",
   "author": {
     "name": "Jang Trinh",
@@ -21,7 +21,7 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Apple Design OS",
-    "shortDescription": "Native Swift 6.2 & SwiftUI component system, adaptive color engine, and multi-platform specimen verifier for iOS 26, iPadOS 26, and macOS 26.",
+    "shortDescription": "Native Swift 6.2 & SwiftUI component system, adaptive color engine, and multi-platform specimen verifier for iOS 17, iPadOS 17, and macOS 14 or later.",
     "longDescription": "Ship HIG-compliant SwiftUI interfaces with semantic tokens (`DesignOSAdaptiveColor`), Liquid Glass & tactile depth, Dynamic Type safety, and automated simulator specimen verification.",
     "developerName": "DESIGN:OS",
     "category": "Developer Tools",
