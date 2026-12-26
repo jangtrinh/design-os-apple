@@ -1,6 +1,6 @@
 ---
 name: design-os-apple
-description: "Use when working with Apple Design OS — Native Swift 6.2 & SwiftUI component system, adaptive color engine, and multi-platform specimen verifier for iOS 26, iPadOS 26, and macOS 26."
+description: "Use when working with Apple Design OS — Native Swift 6.2 & SwiftUI component system, adaptive color engine, and multi-platform specimen verifier for iOS 17, iPadOS 17, and macOS 14 or later."
 ---
 
 # Apple Design OS (`design-os-apple`)

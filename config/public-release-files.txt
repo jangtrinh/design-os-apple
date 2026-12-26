@@ -13,6 +13,19 @@ SECURITY.md
 SUPPORT.md
 config/public-release-files.txt
 
+# Agent plugin manifests, skill and diagnostics
+.agents/plugins/marketplace.json
+.claude-plugin/marketplace.json
+.claude-plugin/plugin.json
+.codex-plugin/plugin.json
+.factory-plugin/marketplace.json
+.factory-plugin/plugin.json
+PRIVACY.md
+commands/doctor.md
+llms.txt
+prompts/doctor.md
+skills/design-os-apple/SKILL.md
+
 # Public package, Gallery, tests, and executable verification
 Examples/
 Extensions/

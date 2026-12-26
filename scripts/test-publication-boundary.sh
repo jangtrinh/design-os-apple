@@ -30,6 +30,14 @@ cleanup() {
 }
 trap cleanup EXIT
 
+if [[ -e "$project_root/.git" ]]; then
+  git -C "$project_root" -c core.quotepath=false ls-files > "$file_list"
+  "$verifier" --file-list "$file_list" >/dev/null || {
+    print -u2 -- "E_BOUNDARY_TEST: the public allowlist does not cover every file tracked by git"
+    exit 1
+  }
+fi
+
 node "$project_root/scripts/test-caloriecam-sample-provenance.mjs" --with-package-tests
 
 expect_generated_accepted() {
@@ -194,6 +202,8 @@ print -r -- "$approved_thumbnail" > "$file_list"
 cp "$project_root/$approved_thumbnail" "$asset_fixture_dir/wrong-name.png"
 expect_rejected "mismatched generated catalog thumbnail name" "${asset_fixture_dir#$project_root/}/wrong-name.png" "unapproved binary or design asset"
 expect_rejected "maintainer configuration" "AGENTS.md" "forbidden local evidence"
+expect_rejected "local settings beside a plugin manifest" ".claude-plugin/settings.local.json" "unclassified path"
+expect_rejected "agent notes beside the skill" "skills/design-os-apple/AGENTS.md" "unclassified path"
 expect_rejected "private evidence validator" "Sources/DesignOSDogfoodEvidenceValidator/main.swift" "unclassified path"
 expect_rejected "parent traversal" "../README.md" "unsafe path"
 personal_fixture=${fixture_dir#$project_root/}/personal-path.txt
@@ -213,6 +223,34 @@ print -r -- "$approved_specimen" > "$file_list"
 "$verifier" --file-list "$file_list" >/dev/null
 cp "$project_root/$approved_specimen" "$fixture_dir/unapproved-specimen.png"
 expect_rejected "unapproved specimen name" "${fixture_dir#$project_root/}/unapproved-specimen.png" "unapproved binary or design asset"
+
+readme_cover="docs/images/cover.png"
+print -r -- "$readme_cover" > "$file_list"
+"$verifier" --file-list "$file_list" >/dev/null || {
+  print -u2 -- "E_BOUNDARY_TEST: rejected the reviewed README cover"
+  exit 1
+}
+cp "$project_root/$readme_cover" "$fixture_dir/cover.png"
+expect_rejected "README cover under another path" "${fixture_dir#$project_root/}/cover.png" "unapproved binary or design asset"
+cover_root=$(generated_case tampered-cover)
+mkdir -p "$cover_root/scripts" "$cover_root/config" "$cover_root/docs/images"
+cp "$project_root/scripts/verify-publication-boundary.sh" "$cover_root/scripts/"
+cp "$project_root/config/public-release-files.txt" "$cover_root/config/"
+cp "$project_root/$readme_cover" "$cover_root/$readme_cover"
+print -r -- "$readme_cover" > "$file_list"
+"$cover_root/scripts/verify-publication-boundary.sh" --file-list "$file_list" >/dev/null || {
+  print -u2 -- "E_BOUNDARY_TEST: rejected an untouched copy of the README cover"
+  exit 1
+}
+print -n -- "x" >> "$cover_root/$readme_cover"
+if output=$("$cover_root/scripts/verify-publication-boundary.sh" --file-list "$file_list" 2>&1); then
+  print -u2 -- "E_BOUNDARY_TEST: accepted a modified README cover"
+  exit 1
+fi
+[[ "$output" == *"unapproved binary or design asset '$readme_cover'"* ]] || {
+  print -u2 -- "E_BOUNDARY_TEST: modified README cover rejected for wrong reason: $output"
+  exit 1
+}
 
 approved_sample="Examples/CalorieCam/Resources/DemoMeal.png"
 print -r -- "$approved_sample" > "$file_list"

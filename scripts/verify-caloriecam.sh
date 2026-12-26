@@ -1,5 +1,6 @@
 #!/bin/bash
 # Native dogfood verification. Requires macOS, Swift 6.2+, XcodeGen and simulators.
+# Set DESIGN_OS_APPLE_SIMULATOR to choose the simulators; see scripts/select-simulator.py --help.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -23,24 +24,25 @@ echo "CalorieCam results: $results"
 xcodebuild -version | tee "$results/toolchain.txt"
 swift --version | tee -a "$results/toolchain.txt"
 
-swift test --package-path "$app/Core" --scratch-path "$results/CoreBuild"
-xcodegen generate --spec "$app/project.yml" --project "$app"
-
 # Use actual installed simulator identifiers. Missing devices are errors, not skips.
 xcrun simctl list devices available --json > "$results/simulators.json"
-python3 - "$results/simulators.json" "$destination" > "$results/selected-simulators.txt" <<'PY'
-import json, re, sys
-data = json.load(open(sys.argv[1]))["devices"]
-runtimes = sorted(data, key=lambda value: tuple(map(int, re.findall(r"\d+", value))), reverse=True)
-families = {"all": ("iPhone", "iPad"), "iphone": ("iPhone",), "ipad": ("iPad",), "macos": ()}[sys.argv[2]]
-for family in families:
-    chosen = next((device for runtime in runtimes if "iOS" in runtime
-                   for device in data[runtime]
-                   if device.get("isAvailable") and device["name"].startswith(family)), None)
-    if chosen is None:
-        raise SystemExit(f"E_CALORIECAM_SIMULATOR: no available {family}")
-    print(f"{family} {chosen['udid']}")
-PY
+case "$destination" in
+  all) families=(iPhone iPad) ;;
+  iphone) families=(iPhone) ;;
+  ipad) families=(iPad) ;;
+  macos) families=() ;;
+esac
+: > "$results/selected-simulators.txt"
+for family in ${families[@]+"${families[@]}"}; do
+  identifier=$("$root/scripts/select-simulator.py" "$family" --devices "$results/simulators.json") || {
+    echo "E_CALORIECAM_SIMULATOR: cannot choose an $family" >&2
+    exit 1
+  }
+  echo "$family $identifier" >> "$results/selected-simulators.txt"
+done
+
+swift test --package-path "$app/Core" --scratch-path "$results/CoreBuild"
+xcodegen generate --spec "$app/project.yml" --project "$app"
 
 status=0
 # Simulator uses ad-hoc (Sign to Run Locally) signing without a developer identity:

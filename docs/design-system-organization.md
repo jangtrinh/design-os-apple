@@ -125,6 +125,14 @@ claim that an activation receipt was produced or their evidence gates were execu
 - `scripts/verify-release-candidate.sh`: existing package release gate, including
   documentation, catalog drift, publication boundary, and Gallery checks
 
+The CalorieCam, Gallery and `scripts/verify-layered-kit-preview.sh` checks pick a simulator
+themselves. To choose it, set `DESIGN_OS_APPLE_SIMULATOR` to a simulator name or UDID, or to
+several separated by commas:
+
+```bash
+DESIGN_OS_APPLE_SIMULATOR="My iPhone,My iPad" scripts/verify-caloriecam.sh
+```
+
 Run Apple commands on an actual supported Apple toolchain. Do not turn a Linux text
 inspection into a successful SwiftUI build result. These commands still do not imply
 live camera, real photo recognition, manual VoiceOver, pixel fidelity, or owner acceptance.

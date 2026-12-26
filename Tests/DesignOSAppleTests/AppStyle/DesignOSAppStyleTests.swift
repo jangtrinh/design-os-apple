@@ -138,9 +138,10 @@ func customPalettePreservesDefaultDangerInk() throws {
   #expect(palette.dangerInk == DesignOSAppPalette.defaultDangerInk)
   #expect(palette.outgoingMessage == DesignOSAppColorPair(background: surface, foreground: ink))
   #expect(
-    palette.disabledAction == DesignOSAppColorPair(
-      background: subtleSurface, foreground: secondaryInk
-    )
+    palette.disabledAction
+      == DesignOSAppColorPair(
+        background: subtleSurface, foreground: secondaryInk
+      )
   )
   for prominence in [DesignOSActionButtonProminence.primary, .secondary] {
     for destructive in [false, true] {

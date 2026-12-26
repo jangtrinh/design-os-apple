@@ -1,4 +1,5 @@
 #!/bin/zsh
+# Set DESIGN_OS_APPLE_SIMULATOR to choose the simulators; see scripts/select-simulator.py --help.
 
 set -euo pipefail
 
@@ -33,18 +34,14 @@ for command in xcodegen xcodebuild xcrun python3 ditto; do
 done
 
 simulator_id_for() {
-  local family=$1 line
-  line=$(xcrun simctl list devices available | grep -m1 -E "^[[:space:]]+$family ") || {
-    print -u2 -- "E_GALLERY_SIMULATOR: no available $family simulator"
+  local family=$1
+  "$project_root/scripts/select-simulator.py" "$family" --runtime oldest || {
+    print -u2 -- "E_GALLERY_SIMULATOR: cannot choose an $family simulator"
     exit 1
   }
-  if [[ "$line" =~ '\(([0-9A-F-]{36})\)' ]]; then
-    print -r -- "$match[1]"
-  else
-    print -u2 -- "E_GALLERY_SIMULATOR: could not resolve $family simulator ID"
-    exit 1
-  fi
 }
+iphone_id=$(simulator_id_for iPhone)
+ipad_id=$(simulator_id_for iPad)
 
 mkdir -p "${temporary_project_root:h}"
 ditto --noqtn --norsrc "$gallery_root" "$temporary_project_root"
@@ -64,6 +61,7 @@ for relative_file in \
     "$gallery_root/DesignOSAppleGallery.xcodeproj/$relative_file" \
     "$generated_project/$relative_file"; then
     print -u2 -- "E_GALLERY_PROJECT_DRIFT: $relative_file"
+    print -u2 -- "XcodeGen $(xcodegen --version | sed 's/^Version: //') wrote a different file. CONTRIBUTING.md names the version this project uses."
     exit 1
   fi
 done
@@ -86,8 +84,6 @@ xcodebuild build \
   CODE_SIGNING_ALLOWED=NO \
   -quiet
 
-iphone_id=$(simulator_id_for iPhone)
-ipad_id=$(simulator_id_for iPad)
 ios_test_selection=(
   -only-testing:DesignOSAppleGalleryUITests/DesignOSAppleGalleryUITests/testDefaultLaunchShowsCatalogWithoutDebugText
   -only-testing:DesignOSAppleGalleryUITests/DesignOSAppleGalleryLocalDemoUITests

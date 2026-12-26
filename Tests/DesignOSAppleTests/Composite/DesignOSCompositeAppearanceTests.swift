@@ -122,12 +122,16 @@ func messageBubbleAppearanceCompositionsCompile() {
     acceptsCompositeAppearance(
       DesignOSMessageBubble(isOutgoing: outgoing, outgoingAppearance: .emphasized) {
         Text("No reply context")
-      } metadata: { Text("Delivered") }.body
+      } metadata: {
+        Text("Delivered")
+      }.body
     )
     acceptsCompositeAppearance(
       DesignOSMessageBubble(isOutgoing: outgoing) {
         Text("Existing neutral initializer")
-      } metadata: { Text("Delivered") }.body
+      } metadata: {
+        Text("Delivered")
+      }.body
     )
   }
   #expect(retries == 0)
@@ -173,7 +177,9 @@ func selectionSummarySizingCompositionsCompile() {
   acceptsCompositeAppearance(
     DesignOSSelectionSummary(sizing: .intrinsic) {
       EmptyView()
-    } actions: { EmptyView() }.body
+    } actions: {
+      EmptyView()
+    }.body
   )
   #expect(presentations == 0)
 }

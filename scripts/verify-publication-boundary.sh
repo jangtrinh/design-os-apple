@@ -27,11 +27,11 @@ case "$mode" in
     "$project_root/scripts/list-public-release-files.sh" > "$temporary_list"
     ;;
   --tracked)
-    git -C "$project_root" ls-files | LC_ALL=C sort > "$temporary_list"
+    git -C "$project_root" -c core.quotepath=false ls-files | LC_ALL=C sort > "$temporary_list"
     require_exact_candidate=1
     ;;
   --staged)
-    git -C "$project_root" diff --cached --name-only --diff-filter=ACMR \
+    git -C "$project_root" -c core.quotepath=false diff --cached --name-only --diff-filter=ACMR \
       | LC_ALL=C sort > "$temporary_list"
     staged_root=$(mktemp -d "$temporary_directory/design-os-apple-staged.XXXXXX")
     git -C "$project_root" checkout-index --all --prefix="$staged_root/"
@@ -159,6 +159,14 @@ is_component_image() {
   return 1
 }
 
+# The README and Codex plugin cover, bound to the reviewed bytes.
+is_readme_cover() {
+  local candidate=$1
+  [[ "$candidate" == docs/images/cover.png ]] || return 1
+  [[ "$(shasum -a 256 "$scan_root/$candidate" 2>/dev/null | awk '{print $1}')" == \
+    "105e6264826150139f7e59bad8e232f9fd6a7e1014cd5b38254c445cc445facd" ]]
+}
+
 is_curated_specimen_asset() {
   local candidate=$1
   case "$candidate" in
@@ -283,6 +291,7 @@ while IFS= read -r relative_path; do
         || { (( marketing_images_admitted )) && is_marketing_image "$relative_path"; } \
         || { (( component_images_admitted )) && is_component_image "$relative_path"; } \
         || is_curated_specimen_asset "$relative_path" \
+        || is_readme_cover "$relative_path" \
         || report "unapproved binary or design asset '$relative_path'"
       ;;
   esac
@@ -296,6 +305,7 @@ while IFS= read -r relative_path; do
         || { (( caloriecam_sample_admitted )) && is_caloriecam_sample_asset "$relative_path"; } \
         || { (( marketing_images_admitted )) && is_marketing_image "$relative_path"; } \
         || is_curated_specimen_asset "$relative_path" \
+        || is_readme_cover "$relative_path" \
         || report "unclassified non-text content '$relative_path' ($mime_type)"
       ;;
     image/webp)

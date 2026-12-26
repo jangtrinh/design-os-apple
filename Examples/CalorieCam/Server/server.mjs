@@ -145,6 +145,17 @@ function readRequest(req) {
   });
 }
 
+// Closing while the client is still sending resets the connection, so it never reads the error.
+function discardBody(req, limitMs = 2000) {
+  if (req.readableEnded || req.destroyed) return Promise.resolve();
+  return new Promise(resolve => {
+    const timer = setTimeout(resolve, limitMs);
+    for (const event of ['end', 'close', 'error']) req.once(event, () => { clearTimeout(timer); resolve(); });
+    req.removeAllListeners('data');
+    req.resume();
+  });
+}
+
 export function createAnalysisServer({ apiKey = process.env.OPENAI_API_KEY, model = process.env.OPENAI_MODEL, fetchImpl = fetch, timeoutMs = 45000, maxRequestsPerMinute = 10 } = {}) {
   let active = false;
   let windowStart = Date.now();
@@ -174,6 +185,7 @@ export function createAnalysisServer({ apiKey = process.env.OPENAI_API_KEY, mode
       send(200, await analyzeImage(image, { apiKey, model, fetchImpl, signal: controller.signal, timeoutMs }));
     } catch (error) {
       const safe = error instanceof AnalysisError ? error : new AnalysisError(500, 'server_error', 'Analysis could not be completed.');
+      await discardBody(req);
       send(safe.status, { error: { code: safe.code, message: safe.message } });
     } finally { if (claimed) active = false; }
   });

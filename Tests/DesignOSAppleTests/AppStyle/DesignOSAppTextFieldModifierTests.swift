@@ -8,14 +8,17 @@ func textFieldCornerGeometry() {
   #expect(DesignOSAppTextFieldAppearance.minimumHeight == 48)
   let metrics = DesignOSAppStyle.editorial.metrics
   #expect(
-    DesignOSAppTextFieldAppearance.radius(override: nil, surfaceRadius: metrics.surfaceRadius) == 24)
+    DesignOSAppTextFieldAppearance.radius(override: nil, surfaceRadius: metrics.surfaceRadius) == 24
+  )
   let nested = DesignOSCornerGeometry.innerRadius(
     outerRadius: metrics.surfaceRadius, inset: metrics.contentInset)
   #expect(
-    DesignOSAppTextFieldAppearance.radius(override: nested, surfaceRadius: metrics.surfaceRadius) == 8)
+    DesignOSAppTextFieldAppearance.radius(override: nested, surfaceRadius: metrics.surfaceRadius)
+      == 8)
   for invalid in [CGFloat.nan, .infinity, -.infinity, -1] {
     #expect(
-      DesignOSAppTextFieldAppearance.radius(override: invalid, surfaceRadius: metrics.surfaceRadius) == 0)
+      DesignOSAppTextFieldAppearance.radius(override: invalid, surfaceRadius: metrics.surfaceRadius)
+        == 0)
   }
 }
 
