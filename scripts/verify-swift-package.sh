@@ -13,6 +13,7 @@ swift build -c release -Xswiftc -strict-concurrency=complete -Xswiftc -warnings-
 strict_files=(Sources/**/*.swift(.N) Tests/**/*.swift(.N))
 captured_file="Sources/DesignOSApple/Components/DesignOSAppTextFieldModifier.swift"
 captured_sha256="d11a85d088a93b053c6c4e781a19bf50802dfaa01007938556b9f91a6c9c3659"
+[[ -f "$captured_file" ]]
 if [[ "$(shasum -a 256 "$captured_file")" == "$captured_sha256 "* ]]; then
   strict_files=(${strict_files:#$captured_file})
 fi

@@ -31,7 +31,7 @@ cleanup() {
 trap cleanup EXIT
 
 if [[ -e "$project_root/.git" ]]; then
-  git -C "$project_root" ls-files > "$file_list"
+  git -C "$project_root" -c core.quotepath=false ls-files > "$file_list"
   "$verifier" --file-list "$file_list" >/dev/null || {
     print -u2 -- "E_BOUNDARY_TEST: the public allowlist does not cover every file tracked by git"
     exit 1
