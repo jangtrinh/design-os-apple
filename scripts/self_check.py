@@ -44,6 +44,9 @@ COMMAND_DOCUMENTS = ("README.md", "CONTRIBUTING.md", "docs/cookbook.md", "comman
 MIRRORS = (("commands/doctor.md", "prompts/doctor.md"), ("llms.txt", "docs/llms.txt"))
 SCRIPT_PATH = re.compile(r"(?<![\w./-])(?:\./)?(scripts/[\w./-]+\.(?:py|sh|mjs|cjs|swift))\b")
 
+# Deliberately narrower than YAML: a plain value or one pair of quotes, on one line.
+FIELD = re.compile(r"""([\w-]+): +(?:"([^"]*)"|'([^']*)'|([^\s"'>|].*?)) *""")
+
 
 def read_text(rel: str) -> str:
     path = ROOT / rel
@@ -128,23 +131,16 @@ def check_skill(issues: list[str]) -> None:
         issues.append(f"{SKILL}: no frontmatter between '---' lines at the top")
         return
     fields: dict[str, str] = {}
-    key = ""
     for line in match.group(1).split("\n"):
-        field = re.fullmatch(r"([\w-]+):\s*(.*?)\s*", line)
-        if field:
-            key = field.group(1)
-            fields[key] = field.group(2)
-        elif key and line.startswith(" ") and line.strip():
-            fields[key] += " " + line.strip()
-        else:
-            issues.append(f"{SKILL}: frontmatter line {line!r} is not 'key: value'; is the closing '---' missing?")
+        field = FIELD.fullmatch(line)
+        if not field:
+            issues.append(f"{SKILL}: frontmatter line {line!r} is not a one-line 'key: value'")
             return
-    for key, value in fields.items():
-        if value[:1] in ("'", '"') and (len(value) < 2 or value[-1] != value[0]):
-            issues.append(f"{SKILL}: {key} has an unclosed quote")
-    if fields.get("name", "").strip("\"'") != SLUG:
+        key, *values = field.groups()
+        fields[key] = next(value for value in values if value is not None)
+    if fields.get("name") != SLUG:
         issues.append(f"{SKILL}: name must match its folder {SLUG!r}")
-    if not fields.get("description", "").strip("\"'>|+- "):
+    if not fields.get("description", "").strip():
         issues.append(f"{SKILL}: description is missing")
     if not match.group(2).strip():
         issues.append(f"{SKILL}: nothing after the frontmatter")

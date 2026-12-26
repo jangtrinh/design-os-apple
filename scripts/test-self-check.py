@@ -139,23 +139,38 @@ class SelfCheckControls(unittest.TestCase):
                     f"---\nname: design-os-apple\ndescription: x\n\n{body}\n\n---\n\nMore\n", encoding="utf-8")
                 self.rejects("frontmatter line")
 
-    def test_unusable_frontmatter_values(self):
-        for name, description, expected in (
-            ('"design-os-apple', "x", "unclosed quote"),
-            ("design-os-apple", '"x', "unclosed quote"),
-            ("design-os-apple", ">", "description is missing"),
-            ("design-os-apple", '""', "description is missing"),
-        ):
-            with self.subTest(name=name, description=description):
-                (self.root / SKILL).write_text(
-                    f"---\nname: {name}\ndescription: {description}\n---\n\nBody\n", encoding="utf-8")
-                self.rejects(expected)
+    def write_frontmatter(self, *lines):
+        text = "\n".join(("---", *lines, "---", "", "Body", ""))
+        (self.root / SKILL).write_text(text, encoding="utf-8")
 
-    def test_folded_description_is_accepted(self):
-        (self.root / SKILL).write_text(
-            "---\nname: design-os-apple\ndescription: >\n  Use for SwiftUI.\n---\n\nBody\n", encoding="utf-8")
-        code, output = self.run_check()
-        self.assertEqual(code, 0, output)
+    def test_frontmatter_uses_one_line_fields(self):
+        for lines in (
+            ("name:design-os-apple", "description: x"),
+            ('name: "design-os-apple', "description: x"),
+            ("name: design-os-apple", 'description: "x'),
+            ("name: design-os-apple", "description: >"),
+            ("name: design-os-apple", "description: >2"),
+            ("name: design-os-apple", "description:", '  "unclosed'),
+            ("name: design-os-apple", "description: x", "https://example.com"),
+        ):
+            with self.subTest(lines):
+                self.write_frontmatter(*lines)
+                self.rejects("frontmatter line")
+
+    def test_frontmatter_values_are_compared_exactly(self):
+        for name in ('design-os-apple"', "\"'design-os-apple'\""):
+            with self.subTest(name):
+                self.write_frontmatter(f"name: {name}", "description: x")
+                self.rejects("must match its folder")
+        self.write_frontmatter("name: design-os-apple", 'description: ""')
+        self.rejects("description is missing")
+
+    def test_plain_and_quoted_fields_are_accepted(self):
+        for name in ("design-os-apple", '"design-os-apple"', "'design-os-apple'"):
+            with self.subTest(name):
+                self.write_frontmatter(f"name: {name}", 'description: Don\'t guess, run "doctor"')
+                code, output = self.run_check()
+                self.assertEqual(code, 0, output)
 
     def test_skill_name_must_match_folder(self):
         self.edit(SKILL, "name: design-os-apple", "name: something-else")
