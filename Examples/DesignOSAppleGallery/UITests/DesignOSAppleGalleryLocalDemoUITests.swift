@@ -62,14 +62,16 @@ final class DesignOSAppleGalleryLocalDemoUITests: XCTestCase {
   }
 
   @MainActor
-  func testEveryMiniAppReachesItsSecondStateAndReturnsWithNativeBack() {
-    let app = launchMiniApps()
+  func testEveryMiniAppReachesItsSecondStateAndReturnsWithNativeBack() throws {
+    let app = launchMiniApps(appearance: "Light")
+    try assertBackground(isDark: false, in: app)
     exerciseEveryMiniApp(appearance: "light", app: app)
   }
 
   @MainActor
-  func testEveryMiniAppSupportsDarkAppearanceAndReturnsWithNativeBack() {
+  func testEveryMiniAppSupportsDarkAppearanceAndReturnsWithNativeBack() throws {
     let app = launchMiniApps(appearance: "Dark")
+    try assertBackground(isDark: true, in: app)
     exerciseEveryMiniApp(appearance: "dark", app: app)
   }
 
