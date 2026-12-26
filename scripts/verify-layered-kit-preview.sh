@@ -1,5 +1,6 @@
 #!/bin/bash
 # Native visual specimen verification. Requires macOS/Xcode and XcodeGen.
+# Set DESIGN_OS_APPLE_SIMULATOR to choose the simulators; see scripts/select-simulator.py --help.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 app="$root/Examples/LayeredKitPreview"
@@ -52,7 +53,6 @@ printf '%s\n' "$source_revision" > "$results/source-revision.txt"
 printf 'suite=%s\nshard=%s\ndestination=%s\n' "$suite" "$shard" "$destination" > "$results/test-selection.txt"
 xcodebuild -version | tee "$results/toolchain.txt"
 swift --version | tee -a "$results/toolchain.txt"
-xcodegen generate --spec "$app/project.yml" --project "$app"
 xcrun simctl list devices available --json > "$results/simulators.json"
 case "$destination" in
   all) families=(iPhone iPad) ;;
@@ -65,6 +65,7 @@ for family in ${families[@]+"${families[@]}"}; do
   identifier=$("$root/scripts/select-simulator.py" "$family" --devices "$results/simulators.json")
   echo "$family $identifier" >> "$results/selected-simulators.txt"
 done
+xcodegen generate --spec "$app/project.yml" --project "$app"
 status=0
 while read -r family identifier; do
   # One selected simulator per job. Complete boot before Xcode starts launch/AX work,

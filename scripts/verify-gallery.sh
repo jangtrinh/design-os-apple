@@ -1,4 +1,5 @@
 #!/bin/zsh
+# Set DESIGN_OS_APPLE_SIMULATOR to choose the simulators; see scripts/select-simulator.py --help.
 
 set -euo pipefail
 
@@ -35,10 +36,12 @@ done
 simulator_id_for() {
   local family=$1
   "$project_root/scripts/select-simulator.py" "$family" --runtime oldest || {
-    print -u2 -- "E_GALLERY_SIMULATOR: no available $family simulator"
+    print -u2 -- "E_GALLERY_SIMULATOR: cannot choose an $family simulator"
     exit 1
   }
 }
+iphone_id=$(simulator_id_for iPhone)
+ipad_id=$(simulator_id_for iPad)
 
 mkdir -p "${temporary_project_root:h}"
 ditto --noqtn --norsrc "$gallery_root" "$temporary_project_root"
@@ -80,8 +83,6 @@ xcodebuild build \
   CODE_SIGNING_ALLOWED=NO \
   -quiet
 
-iphone_id=$(simulator_id_for iPhone)
-ipad_id=$(simulator_id_for iPad)
 ios_test_selection=(
   -only-testing:DesignOSAppleGalleryUITests/DesignOSAppleGalleryUITests/testDefaultLaunchShowsCatalogWithoutDebugText
   -only-testing:DesignOSAppleGalleryUITests/DesignOSAppleGalleryLocalDemoUITests
