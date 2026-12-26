@@ -100,6 +100,30 @@ class SelfCheckControls(unittest.TestCase):
         self.edit_json(".claude-plugin/marketplace.json", lambda data: data["plugins"][0].update(source="./docs"))
         self.rejects("source './docs' does not lead to")
 
+    def test_paths_must_be_relative_and_stay_inside(self):
+        outside = self.root.parent / f"{self.root.name}-outside"
+        shutil.copytree(self.root, outside)
+        self.addCleanup(shutil.rmtree, outside)
+        for path in ("", None, str(outside), f"../{outside.name}"):
+            with self.subTest(path=path):
+                text = (self.root / CODEX).read_text(encoding="utf-8")
+                self.edit_json(CODEX, lambda data: data.update(skills=path if not path else f"{path}/skills"))
+                self.rejects("skills points to")
+                (self.root / CODEX).write_text(text, encoding="utf-8")
+                self.edit_json(CODEX, lambda data: data["interface"].update(logo=path if not path else f"{path}/README.md"))
+                self.rejects("interface.logo points to")
+                (self.root / CODEX).write_text(text, encoding="utf-8")
+                name = ".claude-plugin/marketplace.json"
+                text = (self.root / name).read_text(encoding="utf-8")
+                self.edit_json(name, lambda data: data["plugins"][0].update(source=path))
+                self.rejects("does not lead to")
+                (self.root / name).write_text(text, encoding="utf-8")
+
+    def test_wrong_types_are_reported_not_raised(self):
+        self.edit_json(CODEX, lambda data: data.update(version=[1, 0], interface="broken"))
+        self.rejects("version is missing")
+        self.rejects("interface is not an object")
+
     def test_empty_skill(self):
         (self.root / SKILL).write_text("", encoding="utf-8")
         self.rejects(SKILL)
@@ -107,6 +131,31 @@ class SelfCheckControls(unittest.TestCase):
     def test_skill_without_frontmatter(self):
         self.edit(SKILL, "---\n", "")
         self.rejects("no frontmatter")
+
+    def test_unclosed_frontmatter_is_not_closed_by_a_later_rule(self):
+        for body in ("# Heading", "Plain prose"):
+            with self.subTest(body):
+                (self.root / SKILL).write_text(
+                    f"---\nname: design-os-apple\ndescription: x\n\n{body}\n\n---\n\nMore\n", encoding="utf-8")
+                self.rejects("frontmatter line")
+
+    def test_unusable_frontmatter_values(self):
+        for name, description, expected in (
+            ('"design-os-apple', "x", "unclosed quote"),
+            ("design-os-apple", '"x', "unclosed quote"),
+            ("design-os-apple", ">", "description is missing"),
+            ("design-os-apple", '""', "description is missing"),
+        ):
+            with self.subTest(name=name, description=description):
+                (self.root / SKILL).write_text(
+                    f"---\nname: {name}\ndescription: {description}\n---\n\nBody\n", encoding="utf-8")
+                self.rejects(expected)
+
+    def test_folded_description_is_accepted(self):
+        (self.root / SKILL).write_text(
+            "---\nname: design-os-apple\ndescription: >\n  Use for SwiftUI.\n---\n\nBody\n", encoding="utf-8")
+        code, output = self.run_check()
+        self.assertEqual(code, 0, output)
 
     def test_skill_name_must_match_folder(self):
         self.edit(SKILL, "name: design-os-apple", "name: something-else")
@@ -116,8 +165,10 @@ class SelfCheckControls(unittest.TestCase):
         for name in guard.COMMAND_DOCUMENTS:
             with self.subTest(name):
                 text = (self.root / name).read_text(encoding="utf-8")
-                (self.root / name).write_text(text + "\n`python3 scripts/no-such-script.py`\n", encoding="utf-8")
-                self.rejects(f"{name}: names scripts/no-such-script.py")
+                for prefix in ("", "./"):
+                    command = f"\n`python3 {prefix}scripts/no-such-script.py`\n"
+                    (self.root / name).write_text(text + command, encoding="utf-8")
+                    self.rejects(f"{name}: names scripts/no-such-script.py")
                 (self.root / name).write_text(text, encoding="utf-8")
 
     def test_mirrored_files_must_match(self):

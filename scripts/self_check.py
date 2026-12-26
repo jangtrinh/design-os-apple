@@ -42,12 +42,20 @@ REQUIRED_FILES = (
 )
 COMMAND_DOCUMENTS = ("README.md", "CONTRIBUTING.md", "docs/cookbook.md", "commands/doctor.md", SKILL)
 MIRRORS = (("commands/doctor.md", "prompts/doctor.md"), ("llms.txt", "docs/llms.txt"))
-SCRIPT_PATH = re.compile(r"(?<![\w./-])scripts/[\w./-]+\.(?:py|sh|mjs|cjs|swift)\b")
+SCRIPT_PATH = re.compile(r"(?<![\w./-])(?:\./)?(scripts/[\w./-]+\.(?:py|sh|mjs|cjs|swift))\b")
 
 
 def read_text(rel: str) -> str:
     path = ROOT / rel
     return path.read_text(encoding="utf-8") if path.is_file() else ""
+
+
+def inside(value: object) -> Path | None:
+    """The repository path a manifest names, or None unless it is relative and stays inside."""
+    if not isinstance(value, str) or not value.strip() or Path(value).is_absolute():
+        return None
+    path = (ROOT / value).resolve()
+    return path if path.is_relative_to(ROOT.resolve()) else None
 
 
 def read_manifest(rel: str, issues: list[str]) -> dict:
@@ -67,7 +75,7 @@ def read_manifest(rel: str, issues: list[str]) -> dict:
 
 
 def check_plugins(issues: list[str]) -> None:
-    versions: dict[str, object] = {}
+    versions: dict[str, str] = {}
     for rel in PLUGINS:
         data = read_manifest(rel, issues)
         if not data:
@@ -77,14 +85,19 @@ def check_plugins(issues: list[str]) -> None:
         for key in ("description", "version", "license"):
             if not isinstance(data.get(key), str) or not data[key].strip():
                 issues.append(f"{rel}: {key} is missing")
-        versions[rel] = data.get("version")
-        skills = data.get("skills")
-        if skills is not None and not (ROOT / str(skills) / SLUG / "SKILL.md").is_file():
-            issues.append(f"{rel}: skills points to {skills!r}, which does not hold {SLUG}/SKILL.md")
-        interface = data.get("interface")
-        logo = interface.get("logo") if isinstance(interface, dict) else None
-        if logo is not None and not (ROOT / str(logo)).is_file():
-            issues.append(f"{rel}: interface.logo points to {logo!r}, which does not exist")
+        if isinstance(data.get("version"), str):
+            versions[rel] = data["version"]
+        if "skills" in data:
+            folder = inside(data["skills"])
+            if folder is None or not (folder / SLUG / "SKILL.md").is_file():
+                issues.append(f"{rel}: skills points to {data['skills']!r}, which does not hold {SLUG}/SKILL.md")
+        interface = data.get("interface", {})
+        if not isinstance(interface, dict):
+            issues.append(f"{rel}: interface is not an object")
+        elif "logo" in interface:
+            logo = inside(interface["logo"])
+            if logo is None or not logo.is_file():
+                issues.append(f"{rel}: interface.logo points to {interface['logo']!r}, which is not a file here")
     if len(set(versions.values())) > 1:
         issues.append("versions differ: " + ", ".join(f"{rel} {value}" for rel, value in versions.items()))
 
@@ -101,7 +114,8 @@ def check_marketplaces(issues: list[str]) -> None:
             continue
         source = entry.get("source")
         path = source.get("path") if isinstance(source, dict) else source
-        if not isinstance(path, str) or not (ROOT / path / SKILL).is_file():
+        folder = inside(path)
+        if folder is None or not (folder / SKILL).is_file():
             issues.append(f"{rel}: source {path!r} does not lead to {SKILL}")
 
 
@@ -113,10 +127,24 @@ def check_skill(issues: list[str]) -> None:
     if not match:
         issues.append(f"{SKILL}: no frontmatter between '---' lines at the top")
         return
-    fields = dict(re.findall(r"^([\w-]+):\s*(.*?)\s*$", match.group(1), re.M))
+    fields: dict[str, str] = {}
+    key = ""
+    for line in match.group(1).split("\n"):
+        field = re.fullmatch(r"([\w-]+):\s*(.*?)\s*", line)
+        if field:
+            key = field.group(1)
+            fields[key] = field.group(2)
+        elif key and line.startswith(" ") and line.strip():
+            fields[key] += " " + line.strip()
+        else:
+            issues.append(f"{SKILL}: frontmatter line {line!r} is not 'key: value'; is the closing '---' missing?")
+            return
+    for key, value in fields.items():
+        if value[:1] in ("'", '"') and (len(value) < 2 or value[-1] != value[0]):
+            issues.append(f"{SKILL}: {key} has an unclosed quote")
     if fields.get("name", "").strip("\"'") != SLUG:
         issues.append(f"{SKILL}: name must match its folder {SLUG!r}")
-    if not fields.get("description", "").strip("\"' "):
+    if not fields.get("description", "").strip("\"'>|+- "):
         issues.append(f"{SKILL}: description is missing")
     if not match.group(2).strip():
         issues.append(f"{SKILL}: nothing after the frontmatter")
