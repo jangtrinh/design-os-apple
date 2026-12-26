@@ -45,7 +45,11 @@ MIRRORS = (("commands/doctor.md", "prompts/doctor.md"), ("llms.txt", "docs/llms.
 SCRIPT_PATH = re.compile(r"(?<![\w./-])(?:\./)?(scripts/[\w./-]+\.(?:py|sh|mjs|cjs|swift))\b")
 
 # Deliberately narrower than YAML: a plain value or one pair of quotes, on one line.
-FIELD = re.compile(r"""([\w-]+): +(?:"([^"]*)"|'([^']*)'|([^\s"'>|].*?)) *""")
+# A plain value has no leading YAML indicator, no ": ", no trailing ":" and no comment.
+FIELD = re.compile(
+    r"""([\w-]+): +(?:"([^"\\]*)"|'([^']*)'|"""
+    r"""([^\s"'>|#\[\]{}&*!%@`?:,-](?:(?!:(?:\s|$)|\s#).)*?)) *"""
+)
 
 
 def read_text(rel: str) -> str:

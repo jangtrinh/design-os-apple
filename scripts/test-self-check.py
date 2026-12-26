@@ -150,6 +150,12 @@ class SelfCheckControls(unittest.TestCase):
             ("name: design-os-apple", 'description: "x'),
             ("name: design-os-apple", "description: >"),
             ("name: design-os-apple", "description: >2"),
+            ("name: design-os-apple", "description: SwiftUI: native components"),
+            ("name: design-os-apple", "description: ends with a colon:"),
+            ("name: design-os-apple", "description: # TODO"),
+            ("name: design-os-apple", "description: text # comment"),
+            ("name: design-os-apple", "description: [unclosed"),
+            ("name: design-os-apple", 'description: "unclosed\\"'),
             ("name: design-os-apple", "description:", '  "unclosed'),
             ("name: design-os-apple", "description: x", "https://example.com"),
         ):
