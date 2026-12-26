@@ -72,6 +72,8 @@ class SelectSimulatorTests(unittest.TestCase):
             RUNTIME + "iOS-26-5": [device("iPhone 17", "iPhone-17", "broken", available=False)],
             RUNTIME + "iOS-26-2": [device("iPhone 16", "iPhone-16", "usable")],
         }
+        devices[RUNTIME + "iOS-26-2"].insert(
+            0, {"name": "Typeless", "udid": "typeless", "isAvailable": True, "deviceTypeIdentifier": None})
         self.assert_selected("usable", devices, "iPhone")
 
     def test_a_missing_family_fails_and_names_what_exists(self):

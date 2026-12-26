@@ -22,7 +22,7 @@ def select(devices: dict, family: str, runtime: str) -> str:
         device for identifier in ios for device in devices[identifier] if device.get("isAvailable")
     ]
     for device in available:
-        if f".SimDeviceType.{family}-" in device.get("deviceTypeIdentifier", ""):
+        if f".SimDeviceType.{family}-" in (device.get("deviceTypeIdentifier") or ""):
             return device["udid"]
     found = ", ".join(device["name"] for device in available) or "none"
     raise LookupError(f"no available {family} simulator; iOS simulators found: {found}")
@@ -39,7 +39,7 @@ def main() -> int:
             listing = json.load(handle)
     else:
         command = ["xcrun", "simctl", "list", "devices", "available", "--json"]
-        listing = json.loads(subprocess.run(command, check=True, capture_output=True).stdout)
+        listing = json.loads(subprocess.run(command, check=True, stdout=subprocess.PIPE).stdout)
     try:
         print(select(listing["devices"], arguments.family, arguments.runtime))
     except LookupError as error:

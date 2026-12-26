@@ -64,7 +64,7 @@ async function main() {
   marked.use({ renderer: {
     heading({ tokens, depth }) {
       const content = this.parser.parseInline(tokens);
-      const slug = content.replace(/<[^>]*>/g, '').replace(/&(?:amp|lt|gt|quot|#39);/g, '').toLowerCase().replace(/[^\p{L}\p{N}_ -]/gu, '').replace(/ /g, '-');
+      const slug = content.replace(/<[^>]*>/g, '').replace(/&(?:#\d+|#x[\da-f]+|\w+);/gi, '').toLowerCase().replace(/[^\p{L}\p{N}_ -]/gu, '').replace(/ /g, '-');
       const count = headingIds.get(slug) || 0;
       headingIds.set(slug, count + 1);
       return `<h${depth} id="${slug}${count ? '-' + count : ''}">${content}</h${depth}>\n`;
