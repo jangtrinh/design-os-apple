@@ -70,21 +70,7 @@ status=0
 while read -r family identifier; do
   # One selected simulator per job. Complete boot before Xcode starts launch/AX work,
   # and retain the actual state/resource observations without altering accessibility.
-  {
-    date -u '+%Y-%m-%dT%H:%M:%SZ'
-    uptime
-    vm_stat
-    xcrun simctl list devices booted --json
-    python3 - "$identifier" <<'BOOTPY'
-import subprocess, sys, time
-started = time.monotonic()
-try:
-    subprocess.run(['xcrun', 'simctl', 'bootstatus', sys.argv[1], '-b'], check=True, timeout=180)
-finally:
-    print(f'simulator_boot_observation_elapsed={time.monotonic() - started:.3f}', flush=True)
-BOOTPY
-    xcrun simctl list devices booted --json
-  } 2>&1 | tee "$results/simulator-readiness-$family.txt"
+  "$root/scripts/boot-simulator.py" "$identifier" 2>&1 | tee "$results/simulator-readiness-$family.txt"
   select_tests LayeredKitPreview-iOS-UITests
   printf '%s\n' "${test_args[@]}" >> "$results/test-selection.txt"
   if ! xcodebuild test -project "$app/LayeredKitPreview.xcodeproj" -scheme LayeredKitPreview-iOS \

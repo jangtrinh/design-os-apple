@@ -156,7 +156,10 @@ class RequestedSimulatorTests(SelectorTestCase):
 
 STUB = """#!/bin/sh
 echo "${0##*/} $*" >> "$STUB_LOG"
-case "${0##*/} $*" in "xcrun simctl list devices available --json") cat "$STUB_DEVICES" ;; esac
+case "${0##*/} $*" in
+  "xcrun simctl list devices available --json") cat "$STUB_DEVICES" ;;
+  "xcrun simctl bootstatus "*) exit "${STUB_BOOT_STATUS:-0}" ;;
+esac
 """
 
 
@@ -164,7 +167,7 @@ case "${0##*/} $*" in "xcrun simctl list devices available --json") cat "$STUB_D
 class NativeGateSelectionTests(unittest.TestCase):
     """Runs the real gate scripts with recording stand-ins for Apple's tools."""
 
-    def run_gate(self, name, pin):
+    def run_gate(self, name, pin, boot_status=0):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             tools = root / "bin"
@@ -185,6 +188,7 @@ class NativeGateSelectionTests(unittest.TestCase):
                     PATH=f"{tools}:{os.environ['PATH']}",
                     STUB_LOG=str(log),
                     STUB_DEVICES=str(root / "devices.json"),
+                    STUB_BOOT_STATUS=str(boot_status),
                     TMPDIR=directory,
                     ZDOTDIR=directory,
                 ),
@@ -212,6 +216,29 @@ class NativeGateSelectionTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 phone = "DDDD-1" if name == "verify-gallery.sh" else "AAAA-1"
                 self.assertEqual(self.simulators_used(calls), {phone, "AAAA-2"})
+
+    def test_each_gate_finishes_the_boot_before_testing_on_a_simulator(self):
+        for name in NATIVE_GATES:
+            with self.subTest(name):
+                result, calls = self.run_gate(name, "BBBB-1,BBBB-2")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                for simulator in ("BBBB-1", "BBBB-2"):
+                    boots = [i for i, call in enumerate(calls) if f"bootstatus {simulator}" in call]
+                    tests = [
+                        i for i, call in enumerate(calls)
+                        if call.startswith("xcodebuild test") and f"id={simulator}" in call
+                    ]
+                    self.assertTrue(tests, f"no test run on {simulator}")
+                    self.assertTrue(boots, f"{simulator} was never booted first")
+                    self.assertLess(boots[0], tests[0])
+
+    def test_each_gate_stops_when_the_simulator_does_not_boot(self):
+        for name in NATIVE_GATES:
+            with self.subTest(name):
+                result, calls = self.run_gate(name, "BBBB-1,BBBB-2", boot_status=1)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual([call for call in calls if "id=BBBB" in call], [])
+                self.assertIn("E_SIMULATOR_BOOT", result.stdout + result.stderr)
 
     def test_each_gate_rejects_a_bad_request_before_building(self):
         for name in NATIVE_GATES:

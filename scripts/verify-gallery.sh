@@ -93,21 +93,8 @@ for simulator_id in "$iphone_id" "$ipad_id"; do
   # on failures without claiming that serial workers eliminate launch failures.
   diagnostic_root="${results_dir:-$temporary_root}"
   mkdir -p "$diagnostic_root"
-  {
-    date -u '+%Y-%m-%dT%H:%M:%SZ'
-    uptime
-    vm_stat
-    xcrun simctl list devices booted --json
-    python3 - "$simulator_id" <<'BOOTPY'
-import subprocess, sys, time
-started = time.monotonic()
-try:
-    subprocess.run(['xcrun', 'simctl', 'bootstatus', sys.argv[1], '-b'], check=True, timeout=180)
-finally:
-    print(f'simulator_boot_observation_elapsed={time.monotonic() - started:.3f}', flush=True)
-BOOTPY
-    xcrun simctl list devices booted --json
-  } 2>&1 | tee "$diagnostic_root/simulator-readiness-$simulator_id.txt"
+  "$project_root/scripts/boot-simulator.py" "$simulator_id" 2>&1 |
+    tee "$diagnostic_root/simulator-readiness-$simulator_id.txt"
   xcodebuild test \
     -project Examples/DesignOSAppleGallery/DesignOSAppleGallery.xcodeproj \
     -scheme DesignOSAppleGallery-iOS \
