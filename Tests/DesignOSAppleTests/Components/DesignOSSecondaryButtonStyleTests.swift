@@ -111,7 +111,8 @@ func secondaryButtonVariantsRetainTextContrast() {
 func secondaryButtonVariantsCompose() {
   for size in [DesignOSSecondaryButtonStyle.Size.regular, .compact] {
     for treatment in [DesignOSSecondaryButtonStyle.Treatment.filled, .outlined] {
-      let button = Button(role: .destructive) {} label: {
+      let button = Button(role: .destructive) {
+      } label: {
         Label("Remove this unusually long caller-owned category", systemImage: "trash")
       }
       .buttonStyle(DesignOSSecondaryButtonStyle(size: size, treatment: treatment))
