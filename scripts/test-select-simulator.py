@@ -223,7 +223,9 @@ class NativeGateSelectionTests(unittest.TestCase):
                     self.assertNotRegex(result.stderr, "no available (iPhone|iPad)")
                     started = [
                         call for call in calls
-                        if call.startswith(("xcodebuild build", "xcodebuild test", "swift test"))
+                        if call.startswith(
+                            ("xcodebuild build", "xcodebuild test", "swift test", "xcodegen generate")
+                        )
                     ]
                     self.assertEqual((started, self.simulators_used(calls)), ([], set()))
 
