@@ -78,6 +78,21 @@ extension DesignOSAppleGalleryLocalDemoUITests {
     app.descendants(matching: .any)[identifier]
   }
 
+  /// Reads the pixel at the middle of the leading edge, where the gallery shows only its background.
+  @MainActor
+  func assertBackground(isDark: Bool, in app: XCUIApplication) throws {
+    let image = try XCTUnwrap(app.screenshot().image.cgImage)
+    let edge = try XCTUnwrap(
+      image.cropping(to: CGRect(x: 2, y: image.height / 2, width: 1, height: 1)))
+    var gray: UInt8 = 0
+    let context = try XCTUnwrap(
+      CGContext(
+        data: &gray, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 1,
+        space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue))
+    context.draw(edge, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+    XCTAssertEqual(gray < 128, isDark, "Background gray level is \(gray) of 255")
+  }
+
   @MainActor
   func capture(_ name: String, app: XCUIApplication) {
     let attachment = XCTAttachment(screenshot: app.screenshot())
